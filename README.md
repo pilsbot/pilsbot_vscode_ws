@@ -114,6 +114,26 @@ The city worlds come from `citysim` (`src/desktop.repos`) and download about 110
 
 Drive with the gamepad as on the robot, or see the [pilsbot_simulation README](https://github.com/pilsbot/pilsbot_simulation/tree/humble) for commands without one, Foxglove, the bridged topics and the headless drive test. The controllers become active one hardware activator period (5 s) of sim time after the launch; the sim runs below real time with the cameras on, so on the wall clock this takes longer. Odometry, frames and topics are the robot's; the remaining differences are listed in ADR 0012 and ADR 0013.
 
+### Localisation
+
+`pilsbot_navigation`'s `localization.launch.py` places the robot in a georeferenced `map`: x east and y north from a fixed site origin, Bremen Marktplatz (53.0758 N, 8.8072 E) by default and in every sim world ([ADR 0014](docs/adr/0014-localisation-with-gnss-and-two-backends.md)). It fuses `/fix` (GNSS), wheel odometry and the IMU's yaw rate (`/imu/data`), and it is the only publisher of `map` → `odom`. On the robot the GNSS and IMU drivers start with `hardware:=real`; in the sim a relay publishes the same topics with the receiver's and the IMU's errors.
+
+```
+ros2 launch pilsbot_simulation sim.launch.py world:=citysim_block gui:=false
+ros2 launch pilsbot_navigation localization.launch.py use_sim_time:=true                  # backend:=rtabmap, the default; needs the cameras
+ros2 launch pilsbot_navigation localization.launch.py use_sim_time:=true backend:=ekf     # without cameras (sim.launch.py cameras:=false works)
+ros2 launch pilsbot_navigation localization.launch.py backend:=ekf start_heading:=90      # known start heading in degrees, 0 = east, 90 = north
+ros2 launch pilsbot_navigation replay.launch.py bag:=<path>                               # a Kohlfahrt log through backend:=ekf; convert Foxy logs with pilsbot_log_tools first
+```
+
+- Without `start_heading`, `ekf` finds the heading from the GNSS track after 20 m of driving; `rtabmap` finds it within a few metres, and its `map` exists only once it has a node with GNSS. `start_heading` applies to `ekf` only; `rtabmap` ignores it.
+- `site:=<file>` picks another site from `config/sites/`; `datum:=first_fix` puts the origin at the first fix instead.
+- `ros2 service call /fromLL robot_localization/srv/FromLL ...` and `/toLL` convert between latitude/longitude and `map`. Positions carry the receiver's error of about 2 m per axis. `map` has UTM 32N's scale but true east/north axes, so EPSG:25832 data need a rotation besides the shift (ADR 0014).
+- Foxglove's map shows `/fix` (orange) and the filtered position `/gps/filtered` (blue).
+- Don't run `mapping.launch.py` next to it, under either backend: it publishes its own `map` → `odom`, a second one next to the EKF's, and under `rtabmap` `localization.launch.py` already starts rtabmap itself.
+
+`localization.launch.py` and `replay.launch.py` come with pilsbot_navigation#8, #9 and #10, and the sim's GNSS and IMU with pilsbot_simulation#21. Until those are merged on `humble`, the commands above are the agreed interface, not yet available. The robot-side parts (IMU driver, robot image, GNSS config) are merged only after a test on the robot.
+
 If any issues occur during the setup process, do not hesitate to open an issue, so we can
 fix the problem as soon as possible.
 
