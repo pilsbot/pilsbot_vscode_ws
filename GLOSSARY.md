@@ -66,6 +66,18 @@ _Avoid_: snail button
 The single description of one physical Pilsbot: geometry, steering calibration, the ports of its devices, and its gamepad mapping. The GNSS receiver is not in it yet (ADR 0009).
 _Avoid_: config, robot yaml
 
+**GNSS receiver**:
+The u-blox M8 USB receiver on the robot, which gives a metre-level position fix about once a second, without RTK.
+_Avoid_: GPS (for the device), u-blox (alone)
+
+**IMU**:
+The BNO085 inertial sensor on the Nano's I²C bus near the rear axle; its yaw rate is what localisation uses.
+_Avoid_: gyro (for the device), compass
+
+**Game rotation vector**:
+The IMU's orientation computed from gyroscope and accelerometer only, without the magnetometer, so its yaw is relative to where the IMU started and never jumps near the motors.
+_Avoid_: rotation vector (the magnetometer-referenced one), absolute orientation, compass heading
+
 **StVO lighting**:
 Headlight, turn signal, brake, and hazard behaviour that follows German road traffic rules (StVO).
 _Avoid_: indicators (for the whole set), LEDs
@@ -91,6 +103,32 @@ _Avoid_: calibration test, tf test
 **Drivability map**:
 A robot-local map that labels the ground ahead as drivable sidewalk, road, or not drivable.
 _Avoid_: costmap (for the semantic layer), segmentation map
+
+## Localisation
+
+**Site**:
+A place where the robot drives, identified by its site origin. Bremen Marktplatz is the default site and the site of every simulation world.
+_Avoid_: location, area
+
+**Site origin**:
+The fixed latitude and longitude at which a site's `map` has its origin, chosen once per site so that map coordinates mean the same in every run (ADR 0014).
+_Avoid_: datum (robot_localization's parameter for it), home, first fix (unless the origin is deliberately taken from it), GPS origin (rtabmap's own, see `rtabmap_map`)
+
+**Localisation backend**:
+The estimator that places the robot in `map` and alone connects `map` to `odom`: `rtabmap` (the visual map with GNSS positions as priors, the default) or `ekf` (a filter on odometry, the IMU's yaw rate and GNSS, without cameras).
+_Avoid_: localiser, SLAM mode, localisation mode
+
+**Heading initialiser**:
+The step that finds the robot's unknown start heading by fitting the odometry path onto the GNSS track after 20 m of driving; a start heading given at launch replaces it.
+_Avoid_: compass, heading calibration
+
+**GNSS relay**:
+The simulation-only node that turns Gazebo's error-free GNSS and IMU readings into the robot's own fix and IMU topics, with the errors and covariances of the GNSS receiver and the IMU.
+_Avoid_: fake GPS, GPS noise node
+
+**Replay**:
+Running localisation on a recorded Kohlfahrt log instead of on the robot or in the simulation, with the current URDF's frames.
+_Avoid_: playback (for the whole setup), re-run
 
 ## Software lines
 
@@ -124,6 +162,22 @@ The part of citysim around the robot's spawn point, cut out so that the simulati
 _Avoid_: block world, cropped city
 
 ## Frames
+
+**`map`**:
+The georeferenced world frame of a site: x east and y north from the site origin, on the UTM zone 32N grid, the same under both localisation backends (ADR 0014).
+_Avoid_: world, utm, local ENU
+
+**`rtabmap_map`**:
+rtabmap's own map frame under the `rtabmap` backend, east-north from the first GNSS fix stored in its database and a fixed offset from `map`.
+_Avoid_: map (for this frame)
+
+**`gps`**:
+The GNSS antenna's frame, in which every fix is stamped.
+_Avoid_: gnss_link, antenna
+
+**`imu_link`**:
+The IMU's frame near the rear axle, in which its readings are stamped.
+_Avoid_: bno085, imu
 
 **`odom`**:
 The world-fixed odometry frame, whose origin is where the front axle stood when odometry was last reset.
