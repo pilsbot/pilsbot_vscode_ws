@@ -123,14 +123,14 @@ ros2 launch pilsbot_simulation sim.launch.py world:=citysim_block gui:=false
 ros2 launch pilsbot_navigation localization.launch.py use_sim_time:=true                  # backend:=rtabmap, the default; needs the cameras
 ros2 launch pilsbot_navigation localization.launch.py use_sim_time:=true backend:=ekf     # without cameras (sim.launch.py cameras:=false works)
 ros2 launch pilsbot_navigation localization.launch.py backend:=ekf start_heading:=90      # known start heading in degrees, 0 = east, 90 = north
-ros2 launch pilsbot_navigation replay.launch.py bag:=<path>                               # a Kohlfahrt log through backend:=ekf
+ros2 launch pilsbot_navigation replay.launch.py bag:=<path>                               # a Kohlfahrt log through backend:=ekf; convert Foxy logs with pilsbot_log_tools first
 ```
 
-- Without `start_heading`, `ekf` finds the heading from the GNSS track after 20 m of driving; `rtabmap` finds it within a few metres, and its `map` exists only once it has a node with GNSS.
+- Without `start_heading`, `ekf` finds the heading from the GNSS track after 20 m of driving; `rtabmap` finds it within a few metres, and its `map` exists only once it has a node with GNSS. `start_heading` applies to `ekf` only; `rtabmap` ignores it.
 - `site:=<file>` picks another site from `config/sites/`; `datum:=first_fix` puts the origin at the first fix instead.
-- `ros2 service call /fromLL robot_localization/srv/FromLL ...` and `/toLL` convert between latitude/longitude and `map`. Positions carry the receiver's error of about 2 m per axis.
+- `ros2 service call /fromLL robot_localization/srv/FromLL ...` and `/toLL` convert between latitude/longitude and `map`. Positions carry the receiver's error of about 2 m per axis. `map` has UTM 32N's scale but true east/north axes, so EPSG:25832 data need a rotation besides the shift (ADR 0014).
 - Foxglove's map shows `/fix` (orange) and the filtered position `/gps/filtered` (blue).
-- Don't run `mapping.launch.py` next to it: under `rtabmap`, `localization.launch.py` starts rtabmap itself.
+- Don't run `mapping.launch.py` next to it, under either backend: it publishes its own `map` → `odom`, a second one next to the EKF's, and under `rtabmap` `localization.launch.py` already starts rtabmap itself.
 
 `localization.launch.py` and `replay.launch.py` come with pilsbot_navigation#8, #9 and #10, and the sim's GNSS and IMU with pilsbot_simulation#21. Until those are merged on `humble`, the commands above are the agreed interface, not yet available. The robot-side parts (IMU driver, robot image, GNSS config) are merged only after a test on the robot.
 

@@ -119,7 +119,7 @@ The estimator that places the robot in `map` and alone connects `map` to `odom`:
 _Avoid_: localiser, SLAM mode, localisation mode
 
 **Heading initialiser**:
-The step that finds the robot's unknown start heading by fitting the odometry path onto the GNSS track after 20 m of driving; a start heading given at launch replaces it.
+The step of the `ekf` backend that finds the robot's unknown start heading by fitting the odometry path onto the GNSS track after 20 m of driving; a start heading given at launch replaces it. The `rtabmap` backend has none and ignores a start heading.
 _Avoid_: compass, heading calibration
 
 **GNSS relay**:
@@ -127,7 +127,7 @@ The simulation-only node that turns Gazebo's error-free GNSS and IMU readings in
 _Avoid_: fake GPS, GPS noise node
 
 **Replay**:
-Running localisation on a recorded Kohlfahrt log instead of on the robot or in the simulation, with the current URDF's frames.
+Running localisation on a recorded Kohlfahrt log instead of on the robot or in the simulation, with the current URDF's frames. A legacy log goes through the legacy-log converter first.
 _Avoid_: playback (for the whole setup), re-run
 
 ## Software lines
@@ -164,7 +164,7 @@ _Avoid_: block world, cropped city
 ## Frames
 
 **`map`**:
-The georeferenced world frame of a site: x east and y north from the site origin, on the UTM zone 32N grid, the same under both localisation backends (ADR 0014).
+The georeferenced world frame of a site: x true east and y true north at the site origin, with the UTM zone 32N scale (distances 0.04 % short), the same under both localisation backends. It is not the UTM grid moved to the origin: EPSG:25832 coordinates also need the meridian-convergence rotation (ADR 0014).
 _Avoid_: world, utm, local ENU
 
 **`rtabmap_map`**:
