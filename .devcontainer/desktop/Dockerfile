@@ -12,6 +12,8 @@ FROM althack/ros2:humble-desktop
 # ros-humble-ros-gz), ros_gz bridge/image/sim and the ros2_control plugin.
 # Perception and mapping (simulation milestone 2, pilsbot_vscode_ws#35): image transport,
 # depth and stereo point clouds, rtabmap, the voxel layer for the costmaps.
+# Localisation (simulation milestone 3, pilsbot_vscode_ws#41): robot_localization (EKF,
+# navsat_transform_node with fromLL/toLL), geographic_msgs for those services.
 # The upgrade first: packages.ros.org syncs after the base tag was built, and installing on
 # top of an older sync would leave the image with ROS packages from two syncs.
 ENV DEBIAN_FRONTEND=noninteractive
@@ -27,6 +29,8 @@ RUN apt-get update \
         ros-humble-stereo-image-proc \
         ros-humble-rtabmap-ros \
         ros-humble-spatio-temporal-voxel-layer \
+        ros-humble-robot-localization \
+        ros-humble-geographic-msgs \
     && apt-get autoremove -y \
     && apt-get clean -y \
     && rm -rf /var/lib/apt/lists/*
