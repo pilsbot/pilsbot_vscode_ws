@@ -123,6 +123,8 @@ The Humble stack container lives next to the Foxy stack, which stays as it is: F
 
 ### Build the image
 
+The image ships the localisation packages (`robot_localization`, `geographic_msgs`) from the ROS apt repo. The BNO085 IMU driver (`bno08x_driver`) has no Humble binary; `src/ros2.repos` pins the fork [pilsbot/bno08x_ros2_driver](https://github.com/pilsbot/bno08x_ros2_driver), and the workspace build compiles it.
+
 JetPack 4.6 ships an old Docker whose seccomp profile does not know `clone3`, which Ubuntu 22.04 uses. `docker run` works around it with `--security-opt seccomp=unconfined`, but `docker build` cannot, so `RUN apt-get update` may fail while building. Check the Docker version on the Nano first:
 
 ```
@@ -185,7 +187,7 @@ sudo ~/useful-scripts/disable_motors.bash
 
 Why the flags:
 
-- `--group-add`: `--privileged` lets the container open devices, but the user `ros` still needs file permissions. Humble's `joy_node` (SDL) reads the gamepad from `/dev/input/event*` (`root:input`, mode 0660), Foxy read the world-readable `/dev/input/js0`. The port expander uses `/dev/i2c-*` (group `i2c`). The gids must be the host's, which differ from the image's, so they are looked up on the host. Check that both `getent` calls print a line; `ls -ln /dev/input/event* /dev/i2c-*` shows the gids the devices really use.
+- `--group-add`: `--privileged` lets the container open devices, but the user `ros` still needs file permissions. Humble's `joy_node` (SDL) reads the gamepad from `/dev/input/event*` (`root:input`, mode 0660), Foxy read the world-readable `/dev/input/js0`. The port expander (address 0x20) sits on the 40-pin header's I2C bus `/dev/i2c-1` (group `i2c`), and the BNO085 IMU is wired to the same bus (0x4A, or 0x4B with SA0 high; the bringup's `i2c.bus` and `i2c.address` must match the wiring). `-v /dev:/dev` already brings every bus into the container, so the IMU needs no flag of its own. The gids must be the host's, which differ from the image's, so they are looked up on the host. Check that both `getent` calls print a line; `ls -ln /dev/input/event* /dev/i2c-*` shows the gids the devices really use. On the host, `sudo i2cdetect -y -r 1` must list the IMU's address next to `20`.
 - `-v /run/udev:/run/udev:ro`: SDL learns about gamepads that connect later through udev.
 - `--mount` instead of `-v` for the bags: it fails if `/media/externSSD/bags` does not exist, where `-v` would create it. That does not prove the SSD is mounted: the Foxy service binds the same path with `--volume`, so if Foxy ever started without the SSD, the directory exists on the root file system and `--mount` binds it. The real guard is in the recording launch (`log_kohl.launch.py`, pilsbot_bringup): it records only if `<output_dir>/.pilsbot_bags` exists. Create that marker once, with the SSD mounted:
 

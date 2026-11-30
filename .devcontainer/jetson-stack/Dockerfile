@@ -1,6 +1,8 @@
 # Nano stack container: everything except the camera, from Humble binaries.
 # See docs/adr/0003-two-container-nano-runtime.md
 # UNTESTED DRAFT: verify on the Nano (JetPack 4.6 host, arm64).
+# Localisation (simulation milestone 3, pilsbot_vscode_ws#41): robot_localization (EKF,
+# navsat_transform_node with fromLL/toLL), geographic_msgs for those services.
 FROM ros:humble-ros-base
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -12,6 +14,8 @@ RUN apt-get update \
         python3-colcon-common-extensions \
         python3-vcstool \
         ros-humble-rmw-cyclonedds-cpp \
+        ros-humble-robot-localization \
+        ros-humble-geographic-msgs \
     && apt-get autoremove -y \
     && apt-get clean -y \
     && rm -rf /var/lib/apt/lists/*
@@ -26,8 +30,9 @@ ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 
 # Non-root user matching the host's first user. Create it before any extra group, so that
 # its own group gets gid USER_UID as on the host.
-# Device groups (input for the gamepad, i2c for the port expander) differ between image and
-# host. The gids that count are the host's: pass them at run time with --group-add, see README.
+# Device groups (input for the gamepad, i2c for the port expander and the BNO085 IMU) differ
+# between image and host. The gids that count are the host's: pass them at run time with
+# --group-add, see README.
 ARG USERNAME=ros
 ARG USER_UID=1000
 RUN useradd -m -s /bin/bash -u ${USER_UID} ${USERNAME} \
