@@ -9,7 +9,9 @@ FROM althack/ros2:humble-desktop
 # FROM althack/ros2:humble-cuda-desktop
 
 # Simulation: Gazebo Fortress (`ign gazebo`, DART, ogre2 come in as hard dependencies of
-# ros-humble-ros-gz), ros_gz bridge/image/sim and the ros2_control plugin.
+# ros-humble-ros-gz), ros_gz bridge/image/sim and the ros2_control plugin. The sim runs the
+# plugin from the Pilsbot fork in src/desktop.repos, whose build shadows the apt one; the apt
+# package stays for the fork's build dependencies (pilsbot/pilsbot_simulation#26).
 # Perception and mapping (simulation milestone 2, pilsbot_vscode_ws#35): image transport,
 # depth and stereo point clouds, rtabmap, the voxel layer for the costmaps.
 # Localisation (simulation milestone 3, pilsbot_vscode_ws#41): robot_localization (EKF,

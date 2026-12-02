@@ -1,6 +1,13 @@
 # Desktop-only Pilsbot sources: simulation, desktop tools, and the camera node
 # (the desktop gets depthai from Humble binaries via rosdep and falls back to software decoding).
 repositories:
+  # Pilsbot fork of the Gazebo ros2_control plugin: it asks robot_state_publisher again when a
+  # robot_description answer is lost; the apt 0.7.21 plugin waits forever and the sim start
+  # hangs (pilsbot/pilsbot_simulation#26). The source build shadows ros-humble-gz-ros2-control.
+  gz_ros2_control:
+    type: git
+    url: https://github.com/pilsbot/gz_ros2_control.git
+    version: humble
   pilsbot_simulation:
     type: git
     url: https://github.com/pilsbot/pilsbot_simulation.git
