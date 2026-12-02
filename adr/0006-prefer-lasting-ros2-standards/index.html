@@ -783,6 +783,7 @@
 <li><code>teleop_acker_joy</code>: Ackermann teleop from a gamepad. <code>teleop_twist_joy</code> publishes only <code>Twist</code>. The workspace uses its <code>foxy</code> branch, because its GitHub <code>humble</code> branch is still the old upstream.</li>
 <li><code>rqt_robot_steering</code> (<code>humble</code> branch): the upstream plugin remapped to Ackermann commands.</li>
 <li>The copies of <code>diff_drive_controller</code>'s <code>speed_limiter</code> and <code>odometry</code> inside <code>pils_control</code>. Replacing them with the upstream classes is a planned clean-up.</li>
+<li><code>gz_ros2_control</code> (<code>humble</code> branch; newer than this decision, <a href="https://github.com/pilsbot/pilsbot_simulation/issues/26">pilsbot_simulation#26</a>): no standard is missing; this is the standard plugin itself with a fix. The apt 0.7.21 plugin waits forever for a lost <code>robot_description</code> answer and hangs the sim start, and no fixed Fortress/Humble release is expected (ADR 0012, Consequences).</li>
 </ul>
 <p>A new fork needs the same justification: say which standard is missing or insufficient.</p>
 
