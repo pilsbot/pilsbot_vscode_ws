@@ -90,7 +90,7 @@ The URDF has no default hardware mode: without `hardware:=real` or `hardware:=ga
 
 ### Simulation
 
-On the desktop, `pilsbot_simulation` runs the robot in Gazebo Fortress through the robot's own launch files and controller config, with `hardware:=gazebo` ([ADR 0012](docs/adr/0012-simulation-on-gazebo-fortress.md)). It needs `ros-humble-ros-gz` and `ros-humble-gz-ros2-control`; Gazebo Classic is not supported. The desktop devcontainer ships both, from the ROS apt repo, together with the perception and mapping packages (`depth_image_proc`, `stereo_image_proc`, `rtabmap_ros`, the spatio-temporal voxel layer, compressed image transport) and the localisation packages (`robot_localization`, `geographic_msgs`).
+On the desktop, `pilsbot_simulation` runs the robot in Gazebo Fortress through the robot's own launch files and controller config, with `hardware:=gazebo` ([ADR 0012](docs/adr/0012-simulation-on-gazebo-fortress.md)). It needs `ros-humble-ros-gz` and the `gz_ros2_control` plugin; Gazebo Classic is not supported. The plugin is built from the [Pilsbot fork](https://github.com/pilsbot/gz_ros2_control) (`src/desktop.repos`), whose build shadows the apt package `ros-humble-gz-ros2-control`: the apt 0.7.21 plugin can wait forever for `robot_description` and hang the sim start ([pilsbot_simulation#26](https://github.com/pilsbot/pilsbot_simulation/issues/26)). The desktop devcontainer ships `ros_gz` and the apt plugin (for the fork's build dependencies), from the ROS apt repo, together with the perception and mapping packages (`depth_image_proc`, `stereo_image_proc`, `rtabmap_ros`, the spatio-temporal voxel layer, compressed image transport) and the localisation packages (`robot_localization`, `geographic_msgs`).
 
 The devcontainer renders OpenGL in software by default, which runs the Gazebo GUI everywhere but slowly. To render on the GPU (Intel or AMD), export these on the host before opening the container, then start VS Code from that shell (close other VS Code windows first, or the running instance keeps its old environment):
 
@@ -113,6 +113,12 @@ ros2 launch pilsbot_simulation sim.launch.py cameras:=false         # no camera 
 The city worlds come from `citysim` (`src/desktop.repos`) and download about 110 MB of Fuel models to `~/.ignition/fuel` on the first launch. Point clouds and the local costmap come from `pilsbot_navigation`, started next to the sim with `use_sim_time:=true`: `perception.launch.py cloud:=depth|stereo` publishes `/camera/points`, and `local_costmap.launch.py` reads it ([ADR 0013](docs/adr/0013-camera-and-point-cloud-pipeline.md)). `mapping.launch.py input:=depth|stereo` runs rtabmap.
 
 Drive with the gamepad as on the robot, or see the [pilsbot_simulation README](https://github.com/pilsbot/pilsbot_simulation/tree/humble) for commands without one, Foxglove, the bridged topics and the headless drive test. The controllers become active one hardware activator period (5 s) of sim time after the launch; the sim runs below real time with the cameras on, so on the wall clock this takes longer. Odometry, frames and topics are the robot's; the remaining differences are listed in ADR 0012 and ADR 0013.
+
+To check which plugin a running sim loaded (it must be the workspace's `install/`, not `/opt/ros`):
+
+```
+for p in $(pgrep -f "ign gazebo"); do grep -h gz_ros2_control-system /proc/$p/maps; done | awk '{print $NF}' | sort -u
+```
 
 If any issues occur during the setup process, do not hesitate to open an issue, so we can
 fix the problem as soon as possible.
