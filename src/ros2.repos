@@ -49,3 +49,10 @@ repositories:
     type: git
     url: https://github.com/pilsbot/ds4_driver.git
     version: humble-devel
+  # BNO085 IMU (package bno08x_driver), fork of bnbhat/bno08x_ros2_driver with the game
+  # rotation vector and covariances. Pinned to the feature branch of
+  # pilsbot/bno08x_ros2_driver#2 until that is merged after the robot test, then to master.
+  bno08x_driver:
+    type: git
+    url: https://github.com/pilsbot/bno08x_ros2_driver.git
+    version: feature/1-game-rotation-vector-covariance

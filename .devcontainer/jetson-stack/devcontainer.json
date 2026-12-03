@@ -19,7 +19,8 @@
 		// SDL (Humble's joy_node) watches udev for gamepad hotplug
 		"--volume=/run/udev:/run/udev:ro",
 		// --privileged opens the device cgroup but grants no file access to the non-root user:
-		// /dev/input/event* (gamepad) and /dev/i2c-* belong to the HOST's input and i2c groups.
+		// /dev/input/event* (gamepad) and /dev/i2c-* (port expander on /dev/i2c-1, BNO085 IMU
+		// expected there too) belong to the HOST's input and i2c groups.
 		// Export their gids before opening the container, e.g.
 		//   export PILSBOT_INPUT_GID=$(getent group input | cut -d: -f3)
 		//   export PILSBOT_I2C_GID=$(getent group i2c | cut -d: -f3)
